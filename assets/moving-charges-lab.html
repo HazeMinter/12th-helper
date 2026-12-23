@@ -1,0 +1,2250 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moving Charges &amp; Magnetism — Interactive Visual Lab</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Minimal custom styling for crisp sliders, tabs, and canvas sizing */
+    .tab-strip::-webkit-scrollbar { height: 4px; }
+    .tab-strip::-webkit-scrollbar-track { background: transparent; }
+    .tab-strip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    input[type="range"] {
+      height: 5px;
+      border-radius: 999px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    .formula-box {
+      font-variant-numeric: tabular-nums;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+  </style>
+<style id="apex-theme-vars">
+  :root {
+    --background: #0b1020; --content: #0e1528; --card: #151e35; --sidebar: #11182c;
+    --border: #253252; --card-border: #253252; --foreground: #eef2ff; --muted-foreground: #9aa7c7;
+    --primary: #5b8cff; --primary-foreground: #ffffff; --secondary: #1b2642; --secondary-foreground: #eef2ff;
+    --success: #22c55e; --warning: #f59e0b; --error: #ef4444;
+    --chart-1: #60a5fa; --chart-2: #34d399; --chart-3: #fbbf24; --chart-4: #f87171; --chart-5: #a78bfa; --chart-6: #22d3ee;
+  }
+  html.light {
+    --background: #f4f6fb; --content: #ffffff; --card: #ffffff; --sidebar: #f8fafc;
+    --border: #d9e1f0; --card-border: #d9e1f0; --foreground: #0f172a; --muted-foreground: #475569;
+    --primary: #2563eb; --primary-foreground: #ffffff; --secondary: #eef2f7; --secondary-foreground: #0f172a;
+    --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #059669; --chart-3: #d97706; --chart-4: #dc2626; --chart-5: #7c3aed; --chart-6: #0891b2;
+  }
+</style>
+<script>
+  (function() {
+    var p = new URLSearchParams(location.search);
+    if (p.get('theme') === 'light') document.documentElement.classList.add('light');
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'apex-theme') {
+        document.documentElement.classList.toggle('light', e.data.theme === 'light');
+        window.dispatchEvent(new Event('themechange'));
+      }
+    });
+  })();
+</script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-w-0">
+  <div class="max-w-6xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <!-- Header -->
+    <header class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="space-y-1 min-w-0">
+        <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
+          <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+          Electromagnetism Interactive Lab
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+          Moving Charges &amp; Magnetism
+        </h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+          Manipulate fields, currents, probes, and angles to build intuition for magnetic forces and fields.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-1.5">
+        <span>Notation:</span>
+        <span class="font-mono text-[var(--foreground)]">× = into page (−z)</span>
+        <span class="text-[var(--border)]">|</span>
+        <span class="font-mono text-[var(--foreground)]">· = out of page (+z)</span>
+      </div>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="tab-strip overflow-x-auto whitespace-nowrap -mx-3 px-3 sm:mx-0 sm:px-0 pb-1" role="tablist" aria-label="Simulation Modules">
+      <div class="inline-flex gap-1.5 bg-[var(--card)] p-1 rounded-xl border border-[var(--border)]">
+        <button data-tab="lorentz" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">1. Lorentz Force</button>
+        <button data-tab="biotsavart" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">2. Biot–Savart Law</button>
+        <button data-tab="ampere" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">3. Ampère’s Law</button>
+        <button data-tab="parallel" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">4. Parallel Wires</button>
+        <button data-tab="torque" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">5. Torque &amp; Galvanometer</button>
+        <button data-tab="rhr" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">6. Right-Hand Rule &amp; Quiz</button>
+      </div>
+    </nav>
+
+    <!-- ==================== TAB 1: LORENTZ FORCE ==================== -->
+    <section id="panel-lorentz" class="tab-panel active space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Canvas Area -->
+        <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)]">
+            <div class="flex items-center gap-1.5 bg-[var(--background)] p-0.5 rounded-lg border border-[var(--border)]">
+              <button data-lmode="circle" class="lmode-btn px-2.5 py-1 rounded-md text-xs font-medium">Circular / 2D</button>
+              <button data-lmode="helix" class="lmode-btn px-2.5 py-1 rounded-md text-xs font-medium">Helical 3D</button>
+              <button data-lmode="selector" class="lmode-btn px-2.5 py-1 rounded-md text-xs font-medium">Velocity Selector</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="l-play" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Pause</button>
+              <button id="l-reset" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Relaunch</button>
+            </div>
+          </div>
+          <div class="relative w-full" style="height: 360px;">
+            <canvas id="canvas-lorentz" class="w-full h-full"></canvas>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 rounded inline-block" style="background: var(--chart-1)"></span>Velocity (v)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 rounded inline-block" style="background: var(--chart-4)"></span>Magnetic Force (F<sub>B</sub>)</span>
+              <span id="l-legend-fe" class="hidden items-center gap-1.5"><span class="w-3 h-0.5 rounded inline-block" style="background: var(--chart-3)"></span>Electric Force (F<sub>E</sub>)</span>
+            </div>
+            <span id="l-hint" class="italic">Magnetic force is always ⊥ to v, so it does zero work!</span>
+          </div>
+        </div>
+
+        <!-- Controls & Readouts -->
+        <div class="lg:col-span-4 space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold">Parameters</h2>
+              <div class="flex items-center gap-1">
+                <button id="l-qpos" class="px-2.5 py-0.5 rounded text-xs font-semibold border border-[var(--border)]">+q</button>
+                <button id="l-qneg" class="px-2.5 py-0.5 rounded text-xs font-semibold border border-[var(--border)]">−q</button>
+                <button id="l-bdir" class="px-2.5 py-0.5 rounded text-xs font-semibold border border-[var(--border)] ml-1" title="Toggle B field direction">B: × In</button>
+              </div>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Speed (v)</span><span id="l-v-val" class="font-mono font-semibold">2.4</span></div>
+                <input id="l-v" type="range" min="0.8" max="4.5" step="0.1" value="2.4" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Magnetic Field (B)</span><span id="l-b-val" class="font-mono font-semibold">1.2 T</span></div>
+                <input id="l-b" type="range" min="0.3" max="2.5" step="0.1" value="1.2" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Mass (m)</span><span id="l-m-val" class="font-mono font-semibold">1.0 u</span></div>
+                <input id="l-m" type="range" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full" />
+              </div>
+              <div id="l-angle-wrap" class="hidden">
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Launch Angle θ (to B)</span><span id="l-angle-val" class="font-mono font-semibold">60°</span></div>
+                <input id="l-angle" type="range" min="15" max="90" step="5" value="60" class="w-full" />
+              </div>
+              <div id="l-e-wrap" class="hidden space-y-2">
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Electric Field (E)</span><span id="l-e-val" class="font-mono font-semibold">2.88 N/C</span></div>
+                  <input id="l-e" type="range" min="0.5" max="6.0" step="0.05" value="2.88" class="w-full" />
+                </div>
+                <button id="l-match-eb" class="w-full py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Match v = E / B (Un-deflected!)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="formula-box text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 text-center">
+              <span id="l-formula">F = q(v × B) &nbsp;·&nbsp; r = mv / |q|B</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Radius (r)</div>
+                <div id="l-out-r" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Period (T)</div>
+                <div id="l-out-t" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">|F<sub>B</sub>| Mag Force</div>
+                <div id="l-out-fb" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div id="l-out-extra-lbl" class="text-[var(--muted-foreground)]">Work Done</div>
+                <div id="l-out-extra" class="font-mono font-semibold text-sm tabular-nums">0 J</div>
+              </div>
+            </div>
+            <p id="l-insight" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Notice that cyclotron period <span class="font-mono text-[var(--foreground)]">T = 2πm / |q|B</span> is independent of speed <span class="font-mono text-[var(--foreground)]">v</span>! Faster particles trace larger circles in the exact same time.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BIOT-SAVART LAW ==================== -->
+    <section id="panel-biotsavart" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)]">
+              <div class="flex items-center gap-1.5 bg-[var(--background)] p-0.5 rounded-lg border border-[var(--border)]">
+                <button data-bsmode="wire" class="bsmode-btn px-2.5 py-1 rounded-md text-xs font-medium">Straight Wire</button>
+                <button data-bsmode="loop" class="bsmode-btn px-2.5 py-1 rounded-md text-xs font-medium">Circular Loop (Axis)</button>
+              </div>
+              <span class="text-xs text-[var(--muted-foreground)]">Drag the probe point P directly on the canvas</span>
+            </div>
+            <div class="relative w-full" style="height: 330px;">
+              <canvas id="canvas-bs" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span id="bs-graph-title" class="font-semibold">Field Profile: B(r) vs distance r</span>
+              <span class="text-[var(--muted-foreground)]">Live operating point marked</span>
+            </div>
+            <div class="relative w-full" style="height: 120px;">
+              <canvas id="canvas-bs-graph" class="w-full h-full"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold">Conductor Controls</h2>
+              <button id="bs-idir" class="px-2.5 py-0.5 rounded text-xs font-semibold border border-[var(--border)]">I: Out (·)</button>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Current (I)</span><span id="bs-i-val" class="font-mono font-semibold">5.0 A</span></div>
+                <input id="bs-i" type="range" min="1" max="12" step="0.5" value="5" class="w-full" />
+              </div>
+              <div id="bs-r-wrap">
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Probe Distance (r)</span><span id="bs-r-val" class="font-mono font-semibold">2.0 cm</span></div>
+                <input id="bs-r" type="range" min="0.6" max="5.0" step="0.1" value="2.0" class="w-full" />
+              </div>
+              <div id="bs-loop-wrap" class="hidden space-y-3">
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Loop Radius (R)</span><span id="bs-R-val" class="font-mono font-semibold">2.5 cm</span></div>
+                  <input id="bs-R" type="range" min="1.2" max="4.0" step="0.1" value="2.5" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Axial Position (x)</span><span id="bs-x-val" class="font-mono font-semibold">1.5 cm</span></div>
+                  <input id="bs-x" type="range" min="-5.0" max="5.0" step="0.1" value="1.5" class="w-full" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="formula-box text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 text-center">
+              <span id="bs-formula">B = μ₀ I / (2π r)</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Field |B| at P</div>
+                <div id="bs-out-b" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div id="bs-out-2-lbl" class="text-[var(--muted-foreground)]">Falloff Law</div>
+                <div id="bs-out-2" class="font-mono font-semibold text-sm">1 / r</div>
+              </div>
+            </div>
+            <p id="bs-insight" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Point your right thumb along the current <span class="font-mono text-[var(--foreground)]">I</span>. Your curled fingers show the direction of the concentric magnetic field lines around the wire.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: AMPERE'S LAW ==================== -->
+    <section id="panel-ampere" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)]">
+              <div class="flex items-center gap-1.5 bg-[var(--background)] p-0.5 rounded-lg border border-[var(--border)]">
+                <button data-amode="solenoid" class="amode-btn px-2.5 py-1 rounded-md text-xs font-medium">Long Solenoid</button>
+                <button data-amode="thickwire" class="amode-btn px-2.5 py-1 rounded-md text-xs font-medium">Thick Cylindrical Wire</button>
+              </div>
+              <span class="text-xs text-[var(--muted-foreground)]">∮ B · dl = μ₀ I<sub>enclosed</sub></span>
+            </div>
+            <div class="relative w-full" style="height: 330px;">
+              <canvas id="canvas-ampere" class="w-full h-full"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span id="a-graph-title" class="font-semibold">Radial Field Profile: B(y) inside vs outside solenoid</span>
+              <span class="text-[var(--muted-foreground)]">Dashed line = boundary</span>
+            </div>
+            <div class="relative w-full" style="height: 120px;">
+              <canvas id="canvas-ampere-graph" class="w-full h-full"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+            <h2 class="text-sm font-semibold">Amperian Loop Controls</h2>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Current (I)</span><span id="a-i-val" class="font-mono font-semibold">4.0 A</span></div>
+                <input id="a-i" type="range" min="1" max="10" step="0.5" value="4" class="w-full" />
+              </div>
+              <div id="a-sol-wrap" class="space-y-3">
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Turn Density (n)</span><span id="a-n-val" class="font-mono font-semibold">500 m⁻¹</span></div>
+                  <input id="a-n" type="range" min="200" max="1200" step="50" value="500" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Loop Placement</span><span id="a-lpos-val" class="font-mono font-semibold">Straddling Top</span></div>
+                  <input id="a-lpos" type="range" min="0" max="2" step="1" value="1" class="w-full" />
+                  <div class="flex justify-between text-xs text-[var(--muted-foreground)] mt-0.5">
+                    <span>Inside</span><span>Straddle</span><span>Outside</span>
+                  </div>
+                </div>
+              </div>
+              <div id="a-tw-wrap" class="hidden space-y-3">
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Amperian Loop Radius (r)</span><span id="a-r-val" class="font-mono font-semibold">1.4 R</span></div>
+                  <input id="a-r" type="range" min="0.2" max="2.6" step="0.05" value="1.4" class="w-full" />
+                  <div class="flex justify-between text-xs text-[var(--muted-foreground)] mt-0.5">
+                    <span>Center</span><span>Surface (R)</span><span>2.6 R</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="formula-box text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 text-center">
+              <span id="a-formula">B = μ₀ n I &nbsp;(uniform inside)</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">I<sub>enclosed</sub></div>
+                <div id="a-out-ienc" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Field B</div>
+                <div id="a-out-b" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)] col-span-2">
+                <div class="text-[var(--muted-foreground)]">∮ B · dl Evaluation</div>
+                <div id="a-out-int" class="font-mono font-semibold text-xs tabular-nums mt-0.5">—</div>
+              </div>
+            </div>
+            <p id="a-insight" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Straddling one wall encloses <span class="font-mono text-[var(--foreground)]">N = nL</span> wires. Because the outer segment sees <span class="font-mono text-[var(--foreground)]">B ≈ 0</span> and side segments are ⊥ to <span class="font-mono text-[var(--foreground)]">B</span>, only the inner edge contributes: <span class="font-mono text-[var(--foreground)]">BL = μ₀nLI</span>!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PARALLEL WIRES ==================== -->
+    <section id="panel-parallel" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)]">
+            <h2 class="text-xs font-semibold">Force Between Two Parallel Current-Carrying Wires</h2>
+            <span id="p-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)]">Attracting</span>
+          </div>
+          <div class="relative w-full" style="height: 360px;">
+            <canvas id="canvas-parallel" class="w-full h-full"></canvas>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 rounded inline-block" style="background: var(--chart-4)"></span>Magnetic Force F</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 rounded inline-block" style="background: var(--chart-2)"></span>Current I₁, I₂</span>
+            </div>
+            <span>Newton’s 3rd Law: |F₁₂| = |F₂₁| even when I₁ ≠ I₂!</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+            <h2 class="text-sm font-semibold">Wire Settings</h2>
+            <div class="space-y-3 text-xs">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[var(--muted-foreground)]">Wire 1 Current (I₁)</span>
+                  <div class="flex items-center gap-2">
+                    <span id="p-i1-val" class="font-mono font-semibold">4.0 A</span>
+                    <button id="p-d1" class="px-2 py-0.5 rounded border border-[var(--border)] font-semibold">↑ Up</button>
+                  </div>
+                </div>
+                <input id="p-i1" type="range" min="1" max="10" step="0.5" value="4" class="w-full" />
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[var(--muted-foreground)]">Wire 2 Current (I₂)</span>
+                  <div class="flex items-center gap-2">
+                    <span id="p-i2-val" class="font-mono font-semibold">6.0 A</span>
+                    <button id="p-d2" class="px-2 py-0.5 rounded border border-[var(--border)] font-semibold">↑ Up</button>
+                  </div>
+                </div>
+                <input id="p-i2" type="range" min="1" max="10" step="0.5" value="6" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Separation (d)</span><span id="p-d-val" class="font-mono font-semibold">10.0 cm</span></div>
+                <input id="p-d" type="range" min="4" max="20" step="0.5" value="10" class="w-full" />
+              </div>
+              <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                <input id="p-showb" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>Show B₁ field at Wire 2 &amp; B₂ at Wire 1</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="formula-box text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 text-center">
+              F / L = μ₀ I₁ I₂ / (2π d)
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Force / Length</div>
+                <div id="p-out-fl" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">B₁ at Wire 2</div>
+                <div id="p-out-b1" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Memory trick:</strong> Like currents <em>attract</em>; opposite currents <em>repel</em> — the exact opposite of electric charges! (Remember: force uses <span class="font-mono text-[var(--foreground)]">I × B</span>.)
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: TORQUE & GALVANOMETER ==================== -->
+    <section id="panel-torque" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)]">
+              <div class="flex items-center gap-1.5 bg-[var(--background)] p-0.5 rounded-lg border border-[var(--border)]">
+                <button data-tmode="uniform" class="tmode-btn px-2.5 py-1 rounded-md text-xs font-medium">Uniform B Field</button>
+                <button data-tmode="radial" class="tmode-btn px-2.5 py-1 rounded-md text-xs font-medium">Radial (Galvanometer)</button>
+              </div>
+              <button id="t-animate" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Auto-Sweep θ</button>
+            </div>
+            <div class="relative w-full" style="height: 330px;">
+              <canvas id="canvas-torque" class="w-full h-full"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold">Torque vs Angle θ (angle between dipole moment μ and B)</span>
+              <span class="text-[var(--muted-foreground)]">Radial keeps sinθ_eff = 1</span>
+            </div>
+            <div class="relative w-full" style="height: 120px;">
+              <canvas id="canvas-torque-graph" class="w-full h-full"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+            <h2 class="text-sm font-semibold">Coil Parameters</h2>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Angle θ (μ to B)</span><span id="t-theta-val" class="font-mono font-semibold">55°</span></div>
+                <input id="t-theta" type="range" min="0" max="180" step="1" value="55" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Current (I)</span><span id="t-i-val" class="font-mono font-semibold">2.0 A</span></div>
+                <input id="t-i" type="range" min="0.5" max="5.0" step="0.1" value="2.0" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Turns (N)</span><span id="t-n-val" class="font-mono font-semibold">100</span></div>
+                <input id="t-n" type="range" min="10" max="200" step="10" value="100" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[var(--muted-foreground)]">Field (B)</span><span id="t-b-val" class="font-mono font-semibold">0.20 T</span></div>
+                <input id="t-b" type="range" min="0.05" max="0.50" step="0.01" value="0.20" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="formula-box text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 text-center">
+              <span id="t-formula">τ = N I A B sinθ = μ × B</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Torque (τ)</div>
+                <div id="t-out-tau" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div class="bg-[var(--background)] rounded-lg p-2 border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Dipole μ = NIA</div>
+                <div id="t-out-mu" class="font-mono font-semibold text-sm tabular-nums">—</div>
+              </div>
+              <div id="t-galv-box" class="hidden bg-[var(--background)] rounded-lg p-2 border border-[var(--border)] col-span-2">
+                <div class="text-[var(--muted-foreground)]">Galvanometer Deflection (φ = NAB·I / k)</div>
+                <div id="t-out-phi" class="font-mono font-semibold text-sm tabular-nums mt-0.5">—</div>
+              </div>
+            </div>
+            <p id="t-insight" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Torque is maximum when the coil plane is <strong>parallel</strong> to B (<span class="font-mono text-[var(--foreground)]">θ = 90°</span>) and zero when the coil plane is <strong>perpendicular</strong> to B (<span class="font-mono text-[var(--foreground)]">θ = 0° or 180°</span>).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: RIGHT-HAND RULE & QUIZ ==================== -->
+    <section id="panel-rhr" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- RHR Interactive -->
+        <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)]">
+            <h2 class="text-sm font-semibold">3D Cross-Product Explorer</h2>
+            <div class="flex items-center gap-1">
+              <button id="r-qpos" class="px-2 py-0.5 rounded text-xs font-semibold border border-[var(--border)]">+q</button>
+              <button id="r-qneg" class="px-2 py-0.5 rounded text-xs font-semibold border border-[var(--border)]">−q</button>
+            </div>
+          </div>
+          <div class="relative w-full" style="height: 290px;">
+            <canvas id="canvas-rhr" class="w-full h-full"></canvas>
+          </div>
+          <div class="p-3.5 border-t border-[var(--border)] space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div class="text-[var(--muted-foreground)] font-medium mb-1">1. Velocity / Current (v or I)</div>
+                <div id="r-v-btns" class="grid grid-cols-3 gap-1"></div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)] font-medium mb-1">2. Magnetic Field (B)</div>
+                <div id="r-b-btns" class="grid grid-cols-3 gap-1"></div>
+              </div>
+            </div>
+            <div id="r-result" class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 font-mono text-xs text-center"></div>
+          </div>
+        </div>
+
+        <!-- Concept Check Quiz -->
+        <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+            <div>
+              <h2 class="text-sm font-semibold">Quick Concept Check</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Test the most common exam misconceptions</p>
+            </div>
+            <span id="q-score" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] tabular-nums">0 / 5</span>
+          </div>
+          <div id="quiz-container" class="space-y-4"></div>
+          <button id="quiz-reset" class="w-full py-2 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Reset Quiz</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  (function() {
+    // =========================================================
+    // THEME & CANVAS HELPERS
+    // =========================================================
+    const MU0 = 4 * Math.PI * 1e-7;
+
+    function getTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (name, fb) => (s.getPropertyValue(name) || '').trim() || fb;
+      return {
+        isLight,
+        bg: v('--background', isLight ? '#f8fafc' : '#0f172a'),
+        card: v('--card', isLight ? '#ffffff' : '#1e293b'),
+        border: v('--border', isLight ? '#cbd5e1' : '#334155'),
+        fg: v('--foreground', isLight ? '#0f172a' : '#f1f5f9'),
+        muted: v('--muted-foreground', isLight ? '#475569' : '#94a3b8'),
+        primary: v('--primary', '#3b82f6'),
+        c1: v('--chart-1', '#3b82f6'), // velocity / axial
+        c2: v('--chart-2', '#10b981'), // current / field
+        c3: v('--chart-3', '#f59e0b'), // electric / dipole / highlight
+        c4: v('--chart-4', '#ef4444'), // magnetic force
+        c5: v('--chart-5', '#8b5cf6'), // amperian loop
+        c6: v('--chart-6', '#06b6d4'), // secondary curve
+        subtleGrid: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(241, 245, 249, 0.08)',
+        fieldSym: isLight ? 'rgba(71, 85, 105, 0.42)' : 'rgba(148, 163, 184, 0.42)',
+      };
+    }
+
+    function fitCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(rect.width));
+      const h = Math.max(10, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width = 2.4, head = 9, label = '', labelOff = [0, -10]) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+      const ux = dx / len, uy = dy / len;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2 - ux * (head * 0.65), y2 - uy * (head * 0.65));
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - ux * head - uy * head * 0.46, y2 - uy * head + ux * head * 0.46);
+      ctx.lineTo(x2 - ux * head + uy * head * 0.46, y2 - uy * head - ux * head * 0.46);
+      ctx.closePath();
+      ctx.fill();
+      if (label) {
+        ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x2 + labelOff[0], y2 + labelOff[1]);
+      }
+      ctx.restore();
+    }
+
+    function drawFieldSymbols(ctx, w, h, dir, color, step = 42, pad = 22) {
+      // dir < 0 => into page (×), dir > 0 => out of page (·)
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.4;
+      for (let x = pad; x < w - pad / 2; x += step) {
+        for (let y = pad; y < h - pad / 2; y += step) {
+          if (dir < 0) {
+            ctx.beginPath();
+            ctx.moveTo(x - 4.5, y - 4.5);
+            ctx.lineTo(x + 4.5, y + 4.5);
+            ctx.moveTo(x + 4.5, y - 4.5);
+            ctx.lineTo(x - 4.5, y + 4.5);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x, y, 6.2, 0, Math.PI * 2);
+            ctx.strokeStyle = color;
+            ctx.globalAlpha = 0.45;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function styleToggleGroup(buttons, activePred) {
+      buttons.forEach(btn => {
+        const active = activePred(btn);
+        btn.style.background = active ? 'var(--primary)' : 'transparent';
+        btn.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      });
+    }
+
+    function styleSmallToggle(btn, active) {
+      btn.style.background = active ? 'var(--primary)' : 'var(--background)';
+      btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+      btn.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+    }
+
+    // =========================================================
+    // TAB NAVIGATION
+    // =========================================================
+    let activeTab = 'lorentz';
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    const tabPanels = Array.from(document.querySelectorAll('.tab-panel'));
+
+    function setTab(name) {
+      activeTab = name;
+      tabPanels.forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+      styleToggleGroup(tabBtns, b => b.dataset.tab === name);
+      drawAllCurrent();
+    }
+    tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+    // =========================================================
+    // MODULE 1: LORENTZ FORCE (Circle / Helix 3D / Velocity Selector)
+    // =========================================================
+    const L = {
+      mode: 'circle',
+      playing: true,
+      qSign: 1,
+      bDir: -1, // -1 into page (×), +1 out of page (·)
+      v: 2.4,
+      B: 1.2,
+      m: 1.0,
+      angleDeg: 60,
+      E: 2.88,
+      // 2D state (simulation units, center = 0,0)
+      px: 0, py: 0, vx: 2.4, vy: 0,
+      trail: [],
+      helixT: 0,
+    };
+
+    function resetLorentz() {
+      L.trail = [];
+      L.helixT = 0;
+      if (L.mode === 'circle') {
+        // Place particle so circle centers nicely near (0,0)
+        const r = (L.m * L.v) / L.B;
+        const clampedR = Math.min(r, 2.4);
+        // Velocity starts right (+x). Force direction: q * v × B = q * (+x) × (bDir z) = -q * bDir (+y)
+        const fySign = -L.qSign * L.bDir;
+        L.px = 0;
+        L.py = fySign > 0 ? -clampedR : clampedR;
+        L.vx = L.v;
+        L.vy = 0;
+      } else if (L.mode === 'selector') {
+        L.px = -4.2;
+        L.py = 0;
+        L.vx = L.v;
+        L.vy = 0;
+      }
+      updateLorentzUI();
+    }
+
+    function updateLorentzUI() {
+      styleToggleGroup(document.querySelectorAll('.lmode-btn'), b => b.dataset.lmode === L.mode);
+      styleSmallToggle(document.getElementById('l-qpos'), L.qSign > 0);
+      styleSmallToggle(document.getElementById('l-qneg'), L.qSign < 0);
+      document.getElementById('l-bdir').textContent = L.bDir < 0 ? 'B: × In' : 'B: · Out';
+      document.getElementById('l-play').textContent = L.playing ? 'Pause' : 'Play';
+
+      document.getElementById('l-v-val').textContent = L.v.toFixed(1) + ' m/s';
+      document.getElementById('l-b-val').textContent = L.B.toFixed(1) + ' T';
+      document.getElementById('l-m-val').textContent = L.m.toFixed(1) + ' kg';
+      document.getElementById('l-angle-val').textContent = L.angleDeg + '°';
+      document.getElementById('l-e-val').textContent = L.E.toFixed(2) + ' N/C';
+
+      document.getElementById('l-angle-wrap').classList.toggle('hidden', L.mode !== 'helix');
+      document.getElementById('l-e-wrap').classList.toggle('hidden', L.mode !== 'selector');
+      document.getElementById('l-legend-fe').classList.toggle('hidden', L.mode !== 'selector');
+      document.getElementById('l-legend-fe').classList.toggle('flex', L.mode === 'selector');
+
+      const theta = (L.mode === 'helix' ? L.angleDeg : 90) * Math.PI / 180;
+      const vPerp = L.v * Math.sin(theta);
+      const vPar = L.v * Math.cos(theta);
+      const r = (L.m * vPerp) / L.B;
+      const T = (2 * Math.PI * L.m) / L.B;
+      const fb = vPerp * L.B;
+      const pitch = vPar * T;
+
+      document.getElementById('l-out-r').textContent = L.mode === 'selector' ? (L.E / L.B).toFixed(2) + ' m/s*' : r.toFixed(2) + ' m';
+      document.getElementById('l-out-t').textContent = T.toFixed(2) + ' s';
+      document.getElementById('l-out-fb').textContent = fb.toFixed(2) + ' N';
+
+      if (L.mode === 'circle') {
+        document.getElementById('l-formula').textContent = 'F = q(v × B)  ·  r = mv / |q|B';
+        document.getElementById('l-out-r').previousElementSibling.textContent = 'Radius (r)';
+        document.getElementById('l-out-extra-lbl').textContent = 'Work Done';
+        document.getElementById('l-out-extra').textContent = '0 J';
+        document.getElementById('l-insight').innerHTML = 'Cyclotron period <span class="font-mono text-[var(--foreground)]">T = 2πm / |q|B</span> is independent of speed <span class="font-mono text-[var(--foreground)]">v</span>. Faster particles trace wider circles in the exact same time.';
+        document.getElementById('l-hint').textContent = 'Magnetic force is always ⊥ to v, so it does zero work!';
+      } else if (L.mode === 'helix') {
+        document.getElementById('l-formula').textContent = 'r = mv sinθ / |q|B  ·  p = (2πm/|q|B) v cosθ';
+        document.getElementById('l-out-r').previousElementSibling.textContent = 'Helix Radius (r)';
+        document.getElementById('l-out-extra-lbl').textContent = 'Pitch (p)';
+        document.getElementById('l-out-extra').textContent = pitch.toFixed(2) + ' m';
+        document.getElementById('l-insight').innerHTML = 'Component <span class="font-mono text-[var(--foreground)]">v<sub>⊥</sub></span> drives circular motion while <span class="font-mono text-[var(--foreground)]">v<sub>∥</sub></span> drifts steadily along B — creating a helix with pitch <span class="font-mono text-[var(--foreground)]">p = v<sub>∥</sub>T</span>.';
+        document.getElementById('l-hint').textContent = 'Set θ = 90° to flatten the helix into a pure circle.';
+      } else {
+        const ratio = L.E / L.B;
+        const diff = Math.abs(L.v - ratio);
+        document.getElementById('l-formula').textContent = 'F = q(E + v × B) = 0  ⇒  v = E / B';
+        document.getElementById('l-out-r').previousElementSibling.textContent = 'Pass Speed (E/B)';
+        document.getElementById('l-out-extra-lbl').textContent = '|F_E − F_B|';
+        document.getElementById('l-out-extra').textContent = Math.abs(L.E - L.v * L.B).toFixed(2) + ' N';
+        document.getElementById('l-insight').innerHTML = diff < 0.08
+          ? '<strong style="color: var(--success)">Balanced!</strong> <span class="font-mono text-[var(--foreground)]">F<sub>E</sub></span> and <span class="font-mono text-[var(--foreground)]">F<sub>B</sub></span> cancel exactly — works for <em>both</em> +q and −q and any mass!'
+          : 'When <span class="font-mono text-[var(--foreground)]">v &gt; E/B</span>, magnetic force wins; when <span class="font-mono text-[var(--foreground)]">v &lt; E/B</span>, electric force wins. Click "Match v = E/B" to pass straight through.';
+        document.getElementById('l-hint').textContent = 'Crossed E and B fields filter particles strictly by speed v = E/B.';
+      }
+    }
+
+    function stepLorentz(dt) {
+      if (!L.playing || activeTab !== 'lorentz') return;
+      if (L.mode === 'helix') {
+        L.helixT += dt;
+        const maxT = 14;
+        if (L.helixT > maxT) L.helixT = 0;
+        return;
+      }
+
+      const sub = 6;
+      const h = dt / sub;
+      for (let i = 0; i < sub; i++) {
+        // B along z: (0, 0, bDir * B). In math coords (y up), screen y is inverted when drawing.
+        const bz = L.bDir * L.B;
+        const qm = L.qSign / L.m;
+        // Electric field in selector: chosen to oppose F_B when v = (+v, 0).
+        // F_B = q (v_x x̂) × (bz ẑ) = -q v_x bz ŷ. So E_y = +bz * (L.E / L.B) = bDir * L.E
+        const ey = (L.mode === 'selector') ? (L.bDir * L.E) : 0;
+
+        // Boris pusher (energy conserving in pure B!)
+        const vx1 = L.vx;
+        const vy1 = L.vy + 0.5 * h * qm * ey;
+        const tz = 0.5 * h * qm * bz;
+        const sz = (2 * tz) / (1 + tz * tz);
+        // v' = v1 + v1 × t  (v × z = (vy, -vx))
+        const vpx = vx1 + vy1 * tz;
+        const vpy = vy1 - vx1 * tz;
+        // v2 = v1 + v' × s
+        const vx2 = vx1 + vpy * sz;
+        const vy2 = vy1 - vpx * sz;
+
+        L.vx = vx2;
+        L.vy = vy2 + 0.5 * h * qm * ey;
+        L.px += L.vx * h;
+        L.py += L.vy * h;
+      }
+
+      L.trail.push({ x: L.px, y: L.py });
+      const maxPts = L.mode === 'selector' ? 140 : 220;
+      if (L.trail.length > maxPts) L.trail.shift();
+
+      if (L.mode === 'selector' && (L.px > 4.6 || Math.abs(L.py) > 2.55)) {
+        L.px = -4.2; L.py = 0; L.vx = L.v; L.vy = 0; L.trail = [];
+      }
+    }
+
+    function drawLorentz() {
+      const canvas = document.getElementById('canvas-lorentz');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+
+      if (L.mode === 'helix') {
+        drawLorentzHelix(ctx, w, h, th);
+        return;
+      }
+
+      // Draw uniform B-field symbols
+      if (L.mode === 'selector') {
+        // Region between plates
+        const plateTop = h * 0.14, plateBot = h * 0.86;
+        ctx.fillStyle = th.subtleGrid;
+        ctx.fillRect(w * 0.12, plateTop, w * 0.76, plateBot - plateTop);
+        // Draw capacitor plates
+        const topPos = L.bDir < 0; // if bDir=-1 (into page), E_y = -E (downward), so top plate is +
+        ctx.fillStyle = topPos ? th.c4 : th.c1;
+        ctx.fillRect(w * 0.12, plateTop - 7, w * 0.76, 7);
+        ctx.fillStyle = topPos ? th.c1 : th.c4;
+        ctx.fillRect(w * 0.12, plateBot, w * 0.76, 7);
+        ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = th.muted;
+        ctx.fillText(topPos ? '+ + + + +  (Top Plate)' : '− − − − −  (Top Plate)', w * 0.5, plateTop - 16);
+        ctx.fillText(topPos ? '− − − − −  (Bottom Plate)' : '+ + + + +  (Bottom Plate)', w * 0.5, plateBot + 20);
+        // Clip and draw B symbols inside chamber
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(w * 0.12, plateTop + 4, w * 0.76, plateBot - plateTop - 8);
+        ctx.clip();
+        drawFieldSymbols(ctx, w, h, L.bDir, th.fieldSym, 42, 24);
+        ctx.restore();
+        // Slit marker on right
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.88, plateTop); ctx.lineTo(w * 0.88, h * 0.44);
+        ctx.moveTo(w * 0.88, h * 0.56); ctx.lineTo(w * 0.88, plateBot);
+        ctx.stroke();
+        // Dashed center line
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.08, h * 0.5); ctx.lineTo(w * 0.94, h * 0.5);
+        ctx.stroke();
+        ctx.restore();
+        // E arrow
+        const eyDir = L.bDir < 0 ? 1 : -1;
+        drawArrow(ctx, w * 0.17, h * 0.36, w * 0.17, h * 0.36 + eyDir * 44, th.c3, 2.2, 8, 'E', [14, 0]);
+      } else {
+        drawFieldSymbols(ctx, w, h, L.bDir, th.fieldSym, 42, 22);
+      }
+
+      const scale = Math.min(w, h) / (L.mode === 'selector' ? 6.4 : 6.2);
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const sx = x => cx + x * scale;
+      const sy = y => cy - y * scale;
+
+      // Trail
+      if (L.trail.length > 1) {
+        ctx.beginPath();
+        L.trail.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(sx(p.x), sy(p.y));
+          else ctx.lineTo(sx(p.x), sy(p.y));
+        });
+        ctx.strokeStyle = L.qSign > 0 ? th.c1 : th.c3;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Draw radius dashed guide in circle mode
+      if (L.mode === 'circle' && L.trail.length > 5) {
+        // True instantaneous center from r_vec = (v × B)/...
+        const r = (L.m * Math.hypot(L.vx, L.vy)) / L.B;
+        const speed = Math.hypot(L.vx, L.vy) || 1;
+        // Force unit vector in math coords: q * (vy, -vx) * bDir
+        const fux = L.qSign * L.bDir * (L.vy / speed);
+        const fuy = L.qSign * L.bDir * (-L.vx / speed);
+        const ox = L.px + fux * r;
+        const oy = L.py + fuy * r;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = th.muted;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(sx(ox), sy(oy));
+        ctx.lineTo(sx(L.px), sy(L.py));
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = th.muted;
+        ctx.beginPath();
+        ctx.arc(sx(ox), sy(oy), 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const px = sx(L.px), py = sy(L.py);
+      // Vectors
+      const vScale = 16;
+      drawArrow(ctx, px, py, px + L.vx * vScale, py - L.vy * vScale, th.c1, 2.5, 9, 'v', [0, -13]);
+
+      const bz = L.bDir * L.B;
+      const fbx = L.qSign * (L.vy * bz);
+      const fby = L.qSign * (-L.vx * bz);
+      const fScale = 14;
+      drawArrow(ctx, px, py, px + fbx * fScale, py - fby * fScale, th.c4, 2.5, 9, 'F_B', [16, -6]);
+
+      if (L.mode === 'selector') {
+        const fey = L.qSign * L.bDir * L.E;
+        drawArrow(ctx, px, py, px, py - fey * fScale, th.c3, 2.5, 9, 'F_E', [18, 6]);
+      }
+
+      // Particle body
+      ctx.beginPath();
+      ctx.arc(px, py, 10, 0, Math.PI * 2);
+      ctx.fillStyle = L.qSign > 0 ? th.c4 : th.c1;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = th.card;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(L.qSign > 0 ? '+' : '−', px, py + 0.5);
+
+      // Corner badge for B
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = th.muted;
+      ctx.fillText(L.bDir < 0 ? 'B: × into page' : 'B: · out of page', 12, 20);
+    }
+
+    function drawLorentzHelix(ctx, w, h, th) {
+      // Isometric 3D view with B pointing right (+x)
+      const theta = L.angleDeg * Math.PI / 180;
+      const vPerp = L.v * Math.sin(theta);
+      const vPar = L.v * Math.cos(theta);
+      const omega = (L.qSign * L.bDir * L.B) / L.m;
+      const r = Math.min((L.m * vPerp) / L.B, 2.1);
+
+      // Draw horizontal B field lines
+      ctx.save();
+      ctx.strokeStyle = th.fieldSym;
+      ctx.lineWidth = 1.2;
+      for (let i = -2; i <= 2; i++) {
+        const yy = h * 0.5 + i * 48;
+        drawArrow(ctx, w * 0.08, yy, w * 0.92, yy, th.fieldSym, 1.2, 7, i === -2 ? 'B' : '', [10, 0]);
+      }
+      ctx.restore();
+
+      const startX = w * 0.14;
+      const spanX = w * 0.72;
+      const cy = h * 0.5;
+      const scaleR = Math.min(h * 0.28, 72);
+      const totalT = Math.min(12, Math.max(4, spanX / Math.max(40, vPar * 38)));
+      const samples = 220;
+      const curFrac = Math.min(1, (L.helixT % 7) / 6.2);
+      const curMax = Math.max(2, Math.floor(samples * curFrac));
+
+      // Back half / full helix projection (3D: x = drift, y = r cos(wt), z = r sin(wt))
+      const proj = (t) => {
+        const xNorm = (vPar * t) / (vPar * totalT + 0.001);
+        const y3 = r * Math.cos(omega * t);
+        const z3 = r * Math.sin(omega * t);
+        const px = startX + xNorm * spanX + z3 * 14;
+        const py = cy - y3 * (scaleR / 1.8) + z3 * 10;
+        return { px, py, z3 };
+      };
+
+      // Faint ghost helix
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const p = proj((i / samples) * totalT);
+        if (i === 0) ctx.moveTo(p.px, p.py);
+        else ctx.lineTo(p.px, p.py);
+      }
+      ctx.strokeStyle = th.border;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Active traced helix
+      ctx.beginPath();
+      for (let i = 0; i <= curMax; i++) {
+        const p = proj((i / samples) * totalT);
+        if (i === 0) ctx.moveTo(p.px, p.py);
+        else ctx.lineTo(p.px, p.py);
+      }
+      ctx.strokeStyle = L.qSign > 0 ? th.c1 : th.c3;
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      // Pitch bracket between first two crests if vPar > 0.25
+      const T = (2 * Math.PI * L.m) / L.B;
+      if (T < totalT && vPar > 0.2) {
+        const p0 = proj(0);
+        const p1 = proj(T);
+        const brY = h * 0.87;
+        ctx.strokeStyle = th.c2;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(p0.px, brY - 5); ctx.lineTo(p0.px, brY + 5);
+        ctx.moveTo(p0.px, brY); ctx.lineTo(p1.px, brY);
+        ctx.moveTo(p1.px, brY - 5); ctx.lineTo(p1.px, brY + 5);
+        ctx.stroke();
+        ctx.fillStyle = th.c2;
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('pitch p = ' + (vPar * T).toFixed(2) + ' m', (p0.px + p1.px) / 2, brY + 18);
+      }
+
+      // Current particle
+      const tNow = (curMax / samples) * totalT;
+      const cur = proj(tNow);
+      const next = proj(tNow + 0.05);
+      const dvx = next.px - cur.px, dvy = next.py - cur.py;
+      const dlen = Math.hypot(dvx, dvy) || 1;
+      drawArrow(ctx, cur.px, cur.py, cur.px + (dvx / dlen) * 38, cur.py + (dvy / dlen) * 38, th.c1, 2.3, 8, 'v', [10, -10]);
+      ctx.beginPath();
+      ctx.arc(cur.px, cur.py, 9, 0, Math.PI * 2);
+      ctx.fillStyle = L.qSign > 0 ? th.c4 : th.c1;
+      ctx.fill();
+      ctx.strokeStyle = th.card;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(L.qSign > 0 ? '+' : '−', cur.px, cur.py + 0.5);
+
+      ctx.fillStyle = th.muted;
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('θ = ' + L.angleDeg + '°  |  v∥ = ' + vPar.toFixed(2) + '  |  v⊥ = ' + vPerp.toFixed(2), 12, 20);
+    }
+
+    // Wire up Lorentz controls
+    document.querySelectorAll('.lmode-btn').forEach(b => {
+      b.addEventListener('click', () => { L.mode = b.dataset.lmode; resetLorentz(); drawLorentz(); });
+    });
+    document.getElementById('l-play').addEventListener('click', () => { L.playing = !L.playing; updateLorentzUI(); });
+    document.getElementById('l-reset').addEventListener('click', () => { resetLorentz(); drawLorentz(); });
+    document.getElementById('l-qpos').addEventListener('click', () => { L.qSign = 1; resetLorentz(); drawLorentz(); });
+    document.getElementById('l-qneg').addEventListener('click', () => { L.qSign = -1; resetLorentz(); drawLorentz(); });
+    document.getElementById('l-bdir').addEventListener('click', () => { L.bDir *= -1; resetLorentz(); drawLorentz(); });
+    document.getElementById('l-match-eb').addEventListener('click', () => {
+      L.E = Math.min(6.0, Math.max(0.5, L.v * L.B));
+      document.getElementById('l-e').value = L.E.toFixed(2);
+      resetLorentz(); drawLorentz();
+    });
+    [['l-v','v'], ['l-b','B'], ['l-m','m'], ['l-angle','angleDeg'], ['l-e','E']].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', e => {
+        L[key] = parseFloat(e.target.value);
+        if (L.mode === 'circle' && (key === 'v' || key === 'B' || key === 'm')) {
+          resetLorentz();
+        } else {
+          updateLorentzUI();
+        }
+        drawLorentz();
+      });
+    });
+
+    // =========================================================
+    // MODULE 2: BIOT-SAVART LAW (Wire + Loop)
+    // =========================================================
+    const BS = {
+      mode: 'wire',
+      iDir: 1, // +1 out of page (CCW), -1 into page (CW)
+      I: 5.0,
+      rCm: 2.0,
+      probeAngle: -0.45,
+      Rcm: 2.5,
+      xCm: 1.5,
+      dragging: false,
+      anim: 0,
+    };
+
+    function updateBSUI() {
+      styleToggleGroup(document.querySelectorAll('.bsmode-btn'), b => b.dataset.bsmode === BS.mode);
+      document.getElementById('bs-r-wrap').classList.toggle('hidden', BS.mode !== 'wire');
+      document.getElementById('bs-loop-wrap').classList.toggle('hidden', BS.mode !== 'loop');
+      document.getElementById('bs-idir').textContent = BS.mode === 'wire'
+        ? (BS.iDir > 0 ? 'I: Out (·)' : 'I: In (×)')
+        : (BS.iDir > 0 ? 'Flip I (→ +x)' : 'Flip I (← −x)');
+      document.getElementById('bs-i-val').textContent = BS.I.toFixed(1) + ' A';
+      document.getElementById('bs-r-val').textContent = BS.rCm.toFixed(1) + ' cm';
+      document.getElementById('bs-R-val').textContent = BS.Rcm.toFixed(1) + ' cm';
+      document.getElementById('bs-x-val').textContent = BS.xCm.toFixed(1) + ' cm';
+
+      if (BS.mode === 'wire') {
+        const B = (MU0 * BS.I) / (2 * Math.PI * (BS.rCm * 0.01));
+        document.getElementById('bs-formula').textContent = 'B = μ₀ I / (2π r)';
+        document.getElementById('bs-graph-title').textContent = 'Field Profile: B(r) vs radial distance r';
+        document.getElementById('bs-out-b').textContent = (B * 1e6).toFixed(1) + ' μT';
+        document.getElementById('bs-out-2-lbl').textContent = 'Falloff Law';
+        document.getElementById('bs-out-2').textContent = '∝ 1 / r';
+        document.getElementById('bs-insight').innerHTML = 'Point your right thumb along current <span class="font-mono text-[var(--foreground)]">I</span>. Your fingers curl along the tangent field vector <span class="font-mono text-[var(--foreground)]">B</span>. Notice field strength drops as <span class="font-mono text-[var(--foreground)]">1/r</span>.';
+      } else {
+        const R = BS.Rcm * 0.01, x = BS.xCm * 0.01;
+        const B = (MU0 * BS.I * R * R) / (2 * Math.pow(R * R + x * x, 1.5));
+        const B0 = (MU0 * BS.I) / (2 * R);
+        document.getElementById('bs-formula').textContent = 'B(x) = μ₀ I R² / [2(R² + x²)³ᐟ²]';
+        document.getElementById('bs-graph-title').textContent = 'Axial Field Profile: B(x) along loop axis';
+        document.getElementById('bs-out-b').textContent = (B * 1e6).toFixed(1) + ' μT';
+        document.getElementById('bs-out-2-lbl').textContent = 'At Center (x=0)';
+        document.getElementById('bs-out-2').textContent = (B0 * 1e6).toFixed(1) + ' μT';
+        document.getElementById('bs-insight').innerHTML = 'Top and bottom elements produce <strong>opposite</strong> perpendicular components (<span class="font-mono text-[var(--foreground)]">dB<sub>⊥</sub></span> cancels!) while their axial components (<span class="font-mono text-[var(--foreground)]">dB<sub>∥</sub></span>) add up constructively.';
+      }
+    }
+
+    function drawBS() {
+      const canvas = document.getElementById('canvas-bs');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.5, cy = h * 0.5;
+      if (BS.mode === 'wire') {
+        const pxPerCm = Math.min(w, h) / 11;
+        // Concentric field circles
+        const radii = [1.0, 1.8, 2.7, 3.6, 4.6];
+        radii.forEach((rc, i) => {
+          const rad = rc * pxPerCm;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.strokeStyle = th.c1;
+          ctx.globalAlpha = Math.max(0.18, 0.72 - i * 0.12);
+          ctx.lineWidth = Math.max(1.2, 2.4 - i * 0.25);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          // Animated direction arrows on circle
+          for (let k = 0; k < 4; k++) {
+            const ang = (k * Math.PI) / 2 + BS.anim * BS.iDir * (0.45 / (0.6 + rc * 0.25));
+            const ax = cx + rad * Math.cos(ang);
+            const ay = cy + rad * Math.sin(ang);
+            // Screen coords: y down. CCW in math = decreasing screen angle!
+            const tx = BS.iDir > 0 ? Math.sin(ang) : -Math.sin(ang);
+            const ty = BS.iDir > 0 ? -Math.cos(ang) : Math.cos(ang);
+            drawArrow(ctx, ax - tx * 6, ay - ty * 6, ax + tx * 8, ay + ty * 8, th.c1, 1.8, 6);
+          }
+        });
+
+        // Probe line + point
+        const pr = BS.rCm * pxPerCm;
+        const px = cx + pr * Math.cos(BS.probeAngle);
+        const py = cy + pr * Math.sin(BS.probeAngle);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = th.muted;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy); ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = th.muted;
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('r=' + BS.rCm.toFixed(1) + 'cm', (cx + px) / 2, (cy + py) / 2 - 10);
+
+        // Tangent B vector at probe
+        const bNorm = Math.min(1, BS.I / 5 / (BS.rCm / 1.8));
+        const bLen = 28 + bNorm * 42;
+        const tx = BS.iDir > 0 ? Math.sin(BS.probeAngle) : -Math.sin(BS.probeAngle);
+        const ty = BS.iDir > 0 ? -Math.cos(BS.probeAngle) : Math.cos(BS.probeAngle);
+        drawArrow(ctx, px, py, px + tx * bLen, py + ty * bLen, th.c4, 3, 10, 'B', [tx * 14, ty * 14]);
+
+        // Probe handle
+        ctx.beginPath();
+        ctx.arc(px, py, 8, 0, Math.PI * 2);
+        ctx.fillStyle = th.c3;
+        ctx.fill();
+        ctx.strokeStyle = th.card;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = th.fg;
+        ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillText('P', px, py - 16);
+
+        // Center wire
+        ctx.beginPath();
+        ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+        ctx.fillStyle = th.c2;
+        ctx.fill();
+        ctx.strokeStyle = th.card;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        if (BS.iDir > 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff';
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(cx - 6, cy - 6); ctx.lineTo(cx + 6, cy + 6);
+          ctx.moveTo(cx + 6, cy - 6); ctx.lineTo(cx - 6, cy + 6);
+          ctx.stroke();
+        }
+      } else {
+        // Circular loop side view (loop in vertical plane, axis horizontal)
+        const pxPerCm = Math.min(w / 12, h / 9.5);
+        const Rp = BS.Rcm * pxPerCm;
+        const xp = cx + BS.xCm * pxPerCm;
+
+        // Axis line
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(24, cy); ctx.lineTo(w - 24, cy);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw magnetic dipole field loops lightly
+        ctx.save();
+        ctx.strokeStyle = th.c1;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 1.5;
+        [-1, 1].forEach(sign => {
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + sign * Rp * 0.62, Rp * 1.35, Rp * 0.56, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Back half of loop
+        ctx.strokeStyle = th.c2;
+        ctx.lineWidth = 4;
+        ctx.globalAlpha = 0.4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Rp * 0.22, Rp, 0, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Front half of loop
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Rp * 0.22, Rp, 0, Math.PI / 2, 1.5 * Math.PI);
+        ctx.stroke();
+
+        // Top & bottom current dots/crosses
+        const drawSym = (yPos, out) => {
+          ctx.beginPath();
+          ctx.arc(cx, yPos, 11, 0, Math.PI * 2);
+          ctx.fillStyle = th.c2;
+          ctx.fill();
+          ctx.strokeStyle = th.card;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          if (out) {
+            ctx.beginPath(); ctx.arc(cx, yPos, 3, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+          } else {
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - 4, yPos - 4); ctx.lineTo(cx + 4, yPos + 4);
+            ctx.moveTo(cx + 4, yPos - 4); ctx.lineTo(cx - 4, yPos + 4);
+            ctx.stroke();
+          }
+        };
+        drawSym(cy - Rp, BS.iDir > 0);
+        drawSym(cy + Rp, BS.iDir < 0);
+
+        // r vectors from top and bottom elements to P
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = th.muted;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - Rp); ctx.lineTo(xp, cy);
+        ctx.moveTo(cx, cy + Rp); ctx.lineTo(xp, cy);
+        ctx.stroke();
+        ctx.restore();
+
+        // dB vectors from top & bottom elements (perpendicular to r_vec!)
+        const dist = Math.hypot(xp - cx, Rp);
+        const ux = (xp - cx) / dist;
+        const uyTop = Rp / dist; // from top down to axis
+        const dbMag = Math.min(58, (32 * (BS.I / 5) * Math.pow(BS.Rcm / Math.hypot(BS.Rcm, BS.xCm), 2)));
+        // If iDir > 0 (top out of page), B at P points +x (right). Top dB perpendicular to r_vec pointing right-and-up/down:
+        const bxTop = BS.iDir * uyTop * dbMag;
+        const byTop = BS.iDir * (-ux) * dbMag;
+        const bxBot = BS.iDir * uyTop * dbMag;
+        const byBot = BS.iDir * (ux) * dbMag;
+        drawArrow(ctx, xp, cy, xp + bxTop, cy + byTop, th.c3, 1.8, 7, 'dB₁', [0, byTop < 0 ? -12 : 12]);
+        drawArrow(ctx, xp, cy, xp + bxBot, cy + byBot, th.c3, 1.8, 7, 'dB₂', [0, byBot > 0 ? 12 : -12]);
+
+        // Net axial B vector
+        const netLen = Math.min(92, Math.max(16, Math.abs(bxTop + bxBot)));
+        drawArrow(ctx, xp, cy, xp + BS.iDir * netLen, cy, th.c4, 3.2, 10, 'B_net', [BS.iDir * 22, -14]);
+
+        // Probe P
+        ctx.beginPath();
+        ctx.arc(xp, cy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = th.c3;
+        ctx.fill();
+        ctx.strokeStyle = th.card;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = th.fg;
+        ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('P (x=' + BS.xCm.toFixed(1) + ')', xp, cy + 22);
+
+        ctx.fillStyle = th.muted;
+        ctx.font = '12px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('dB⊥ cancels symmetrically; dB∥ adds along axis', 12, 20);
+      }
+
+      drawBSGraph();
+    }
+
+    function drawBSGraph() {
+      const canvas = document.getElementById('canvas-bs-graph');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+      const padL = 38, padR = 14, padT = 12, padB = 22;
+      const gw = w - padL - padR, gh = h - padT - padB;
+
+      // Axes
+      ctx.strokeStyle = th.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gh); ctx.lineTo(padL + gw, padT + gh);
+      ctx.stroke();
+
+      ctx.beginPath();
+      let maxB = 1;
+      if (BS.mode === 'wire') {
+        const bAt = r => (MU0 * BS.I) / (2 * Math.PI * r * 0.01);
+        maxB = bAt(0.6);
+        for (let i = 0; i <= 100; i++) {
+          const r = 0.6 + (i / 100) * 4.4;
+          const x = padL + (i / 100) * gw;
+          const y = padT + gh - (bAt(r) / maxB) * gh * 0.92;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = th.c1; ctx.lineWidth = 2.2; ctx.stroke();
+        // Marker
+        const fx = (BS.rCm - 0.6) / 4.4;
+        const mx = padL + fx * gw;
+        const my = padT + gh - (bAt(BS.rCm) / maxB) * gh * 0.92;
+        ctx.fillStyle = th.c3;
+        ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'left'; ctx.fillText('0.6cm', padL, h - 5);
+        ctx.textAlign = 'right'; ctx.fillText('5.0cm', w - padR, h - 5);
+      } else {
+        const R = BS.Rcm * 0.01;
+        const bAt = xc => (MU0 * BS.I * R * R) / (2 * Math.pow(R * R + Math.pow(xc * 0.01, 2), 1.5));
+        maxB = bAt(0);
+        for (let i = 0; i <= 100; i++) {
+          const xc = -5 + (i / 100) * 10;
+          const x = padL + (i / 100) * gw;
+          const y = padT + gh - (bAt(xc) / maxB) * gh * 0.9;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = th.c1; ctx.lineWidth = 2.2; ctx.stroke();
+        // Marker
+        const fx = (BS.xCm + 5) / 10;
+        const mx = padL + fx * gw;
+        const my = padT + gh - (bAt(BS.xCm) / maxB) * gh * 0.9;
+        ctx.fillStyle = th.c3;
+        ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'left'; ctx.fillText('−5cm', padL, h - 5);
+        ctx.textAlign = 'center'; ctx.fillText('0 (center)', padL + gw / 2, h - 5);
+        ctx.textAlign = 'right'; ctx.fillText('+5cm', w - padR, h - 5);
+      }
+      ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText('B', padL - 6, padT + 10);
+    }
+
+    // Dragging on BS canvas
+    const bsCanvas = document.getElementById('canvas-bs');
+    function handleBSPointer(e) {
+      const rect = bsCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const cx = rect.width * 0.5, cy = rect.height * 0.5;
+      if (BS.mode === 'wire') {
+        const pxPerCm = Math.min(rect.width, rect.height) / 11;
+        BS.rCm = Math.min(5.0, Math.max(0.6, Math.hypot(x - cx, y - cy) / pxPerCm));
+        BS.probeAngle = Math.atan2(y - cy, x - cx);
+        document.getElementById('bs-r').value = BS.rCm.toFixed(1);
+      } else {
+        const pxPerCm = Math.min(rect.width / 12, rect.height / 9.5);
+        BS.xCm = Math.min(5.0, Math.max(-5.0, (x - cx) / pxPerCm));
+        document.getElementById('bs-x').value = BS.xCm.toFixed(1);
+      }
+      updateBSUI(); drawBS();
+    }
+    bsCanvas.addEventListener('pointerdown', e => { BS.dragging = true; bsCanvas.setPointerCapture(e.pointerId); handleBSPointer(e); });
+    bsCanvas.addEventListener('pointermove', e => { if (BS.dragging) handleBSPointer(e); });
+    bsCanvas.addEventListener('pointerup', () => { BS.dragging = false; });
+
+    document.querySelectorAll('.bsmode-btn').forEach(b => b.addEventListener('click', () => { BS.mode = b.dataset.bsmode; updateBSUI(); drawBS(); }));
+    document.getElementById('bs-idir').addEventListener('click', () => { BS.iDir *= -1; updateBSUI(); drawBS(); });
+    [['bs-i','I'], ['bs-r','rCm'], ['bs-R','Rcm'], ['bs-x','xCm']].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', e => { BS[key] = parseFloat(e.target.value); updateBSUI(); drawBS(); });
+    });
+
+    // =========================================================
+    // MODULE 3: AMPERE'S LAW (Solenoid + Thick Wire)
+    // =========================================================
+    const A = {
+      mode: 'solenoid',
+      I: 4.0,
+      n: 500,
+      loopPos: 1, // 0=inside, 1=straddle, 2=outside
+      rRatio: 1.4,
+      anim: 0,
+    };
+
+    function updateAmpereUI() {
+      styleToggleGroup(document.querySelectorAll('.amode-btn'), b => b.dataset.amode === A.mode);
+      document.getElementById('a-sol-wrap').classList.toggle('hidden', A.mode !== 'solenoid');
+      document.getElementById('a-tw-wrap').classList.toggle('hidden', A.mode !== 'thickwire');
+      document.getElementById('a-i-val').textContent = A.I.toFixed(1) + ' A';
+      document.getElementById('a-n-val').textContent = A.n + ' m⁻¹';
+      document.getElementById('a-r-val').textContent = A.rRatio.toFixed(2) + ' R';
+      const labels = ['Inside Solenoid', 'Straddling Top', 'Outside (Both Walls)'];
+      document.getElementById('a-lpos-val').textContent = labels[A.loopPos];
+
+      if (A.mode === 'solenoid') {
+        const B = MU0 * A.n * A.I;
+        const L = 0.2; // 20cm loop length
+        document.getElementById('a-formula').textContent = 'B = μ₀ n I  (uniform inside, ≈ 0 outside)';
+        document.getElementById('a-graph-title').textContent = 'Cross-section Field Profile: B(y) across solenoid';
+        if (A.loopPos === 0) {
+          document.getElementById('a-out-ienc').textContent = '0 A';
+          document.getElementById('a-out-b').textContent = (B * 1e3).toFixed(2) + ' mT';
+          document.getElementById('a-out-int').textContent = 'BL − BL = 0  (proves B is uniform inside!)';
+        } else if (A.loopPos === 1) {
+          const ienc = A.n * L * A.I;
+          document.getElementById('a-out-ienc').textContent = ienc.toFixed(1) + ' A';
+          document.getElementById('a-out-b').textContent = (B * 1e3).toFixed(2) + ' mT';
+          document.getElementById('a-out-int').textContent = 'BL + 0 + 0 + 0 = μ₀(' + ienc.toFixed(0) + ' A) ✓';
+        } else {
+          document.getElementById('a-out-ienc').textContent = '0 A (net)';
+          document.getElementById('a-out-b').textContent = '≈ 0 mT (out)';
+          document.getElementById('a-out-int').textContent = 'I_out − I_in = 0 ⇒ ∮B·dl = 0 ✓';
+        }
+        document.getElementById('a-insight').innerHTML = 'For an ideal long solenoid, <span class="font-mono text-[var(--foreground)]">B = μ₀nI</span> is completely independent of cross-sectional radius and position inside the core.';
+      } else {
+        const R = 0.02; // 2cm wire
+        const r = A.rRatio * R;
+        const ienc = A.rRatio <= 1 ? A.I * A.rRatio * A.rRatio : A.I;
+        const B = A.rRatio <= 1 ? (MU0 * A.I * r) / (2 * Math.PI * R * R) : (MU0 * A.I) / (2 * Math.PI * r);
+        document.getElementById('a-formula').textContent = A.rRatio <= 1 ? 'Inside (r ≤ R): B = μ₀ I r / (2π R²)' : 'Outside (r > R): B = μ₀ I / (2π r)';
+        document.getElementById('a-graph-title').textContent = 'Thick Wire Field: B ∝ r inside, B ∝ 1/r outside';
+        document.getElementById('a-out-ienc').textContent = ienc.toFixed(2) + ' A';
+        document.getElementById('a-out-b').textContent = (B * 1e6).toFixed(1) + ' μT';
+        document.getElementById('a-out-int').textContent = 'B · (2πr) = μ₀ · ' + ienc.toFixed(2) + ' A ✓';
+        document.getElementById('a-insight').innerHTML = 'Magnetic field peaks right at the <strong>surface (r = R)</strong>. Inside, only a fraction <span class="font-mono text-[var(--foreground)]">(r/R)²</span> of current is enclosed, giving linear growth.';
+      }
+    }
+
+    function drawAmpere() {
+      const canvas = document.getElementById('canvas-ampere');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.5;
+
+      if (A.mode === 'solenoid') {
+        const solH = Math.min(h * 0.44, 150);
+        const topY = cy - solH / 2, botY = cy + solH / 2;
+        const leftX = w * 0.1, rightX = w * 0.9;
+
+        // Interior tint
+        ctx.fillStyle = th.subtleGrid;
+        ctx.fillRect(leftX, topY, rightX - leftX, solH);
+
+        // Uniform B field arrows inside
+        const rows = 4;
+        for (let r = 0; r < rows; r++) {
+          const yy = topY + ((r + 0.5) / rows) * solH;
+          const off = (A.anim * 40) % 72;
+          ctx.strokeStyle = th.c1;
+          ctx.globalAlpha = 0.65;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(leftX + 8, yy); ctx.lineTo(rightX - 8, yy);
+          ctx.stroke();
+          for (let xx = leftX + 24 + off; xx < rightX - 18; xx += 72) {
+            drawArrow(ctx, xx - 10, yy, xx + 12, yy, th.c1, 2, 7);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Turn cross-sections along top (dots ·) and bottom (crosses ×)
+        const nShow = Math.max(6, Math.round((A.n / 1200) * 18));
+        const dx = (rightX - leftX - 40) / (nShow - 1);
+        for (let i = 0; i < nShow; i++) {
+          const tx = leftX + 20 + i * dx;
+          // Top: out of page (·)
+          ctx.beginPath(); ctx.arc(tx, topY, 9, 0, Math.PI * 2);
+          ctx.fillStyle = th.c2; ctx.fill(); ctx.strokeStyle = th.card; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.beginPath(); ctx.arc(tx, topY, 2.5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+          // Bottom: into page (×)
+          ctx.beginPath(); ctx.arc(tx, botY, 9, 0, Math.PI * 2);
+          ctx.fillStyle = th.c2; ctx.fill(); ctx.strokeStyle = th.card; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(tx - 3.5, botY - 3.5); ctx.lineTo(tx + 3.5, botY + 3.5);
+          ctx.moveTo(tx + 3.5, botY - 3.5); ctx.lineTo(tx - 3.5, botY + 3.5);
+          ctx.stroke();
+        }
+
+        // Amperian rectangular loop
+        const lx = cx - Math.min(w * 0.2, 110);
+        const lw = Math.min(w * 0.4, 220);
+        let ly, lh;
+        if (A.loopPos === 0) { ly = cy - solH * 0.26; lh = solH * 0.52; }
+        else if (A.loopPos === 1) { ly = topY - 46; lh = 46 + solH * 0.48; }
+        else { ly = topY - 42; lh = solH + 84; }
+
+        ctx.save();
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = th.c5;
+        ctx.lineWidth = 2.8;
+        ctx.strokeRect(lx, ly, lw, lh);
+        ctx.restore();
+        ctx.fillStyle = th.c5;
+        ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Amperian Loop (L)', cx, ly - 10);
+
+        ctx.fillStyle = th.muted;
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('B ≈ 0 outside', leftX + 4, 22);
+        ctx.fillText('B = μ₀nI inside →', leftX + 4, cy + 4);
+      } else {
+        // Thick cylindrical wire end-on view
+        const Rpx = Math.min(w, h) * 0.2;
+        const rpx = A.rRatio * Rpx;
+
+        // Wire body
+        ctx.beginPath();
+        ctx.arc(cx, cy, Rpx, 0, Math.PI * 2);
+        ctx.fillStyle = th.c2;
+        ctx.globalAlpha = 0.22;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = th.c2;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Uniform current dots inside wire
+        for (let x = -Rpx + 14; x < Rpx - 8; x += 20) {
+          for (let y = -Rpx + 14; y < Rpx - 8; y += 20) {
+            if (Math.hypot(x, y) < Rpx - 10) {
+              ctx.beginPath();
+              ctx.arc(cx + x, cy + y, 2.2, 0, Math.PI * 2);
+              ctx.fillStyle = th.c2;
+              ctx.fill();
+            }
+          }
+        }
+
+        // Shaded enclosed current area
+        const encR = Math.min(rpx, Rpx);
+        ctx.beginPath();
+        ctx.arc(cx, cy, encR, 0, Math.PI * 2);
+        ctx.fillStyle = th.c5;
+        ctx.globalAlpha = 0.16;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Amperian loop circle
+        ctx.save();
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = th.c5;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rpx, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Animated B arrows tangent to loop
+        const bRel = A.rRatio <= 1 ? A.rRatio : 1 / A.rRatio;
+        const arrLen = 14 + bRel * 26;
+        for (let k = 0; k < 4; k++) {
+          const ang = k * Math.PI / 2 + A.anim * 0.45;
+          const ax = cx + rpx * Math.cos(ang), ay = cy + rpx * Math.sin(ang);
+          const tx = Math.sin(ang), ty = -Math.cos(ang);
+          drawArrow(ctx, ax, ay, ax + tx * arrLen, ay + ty * arrLen, th.c4, 2.3, 8, k === 0 ? 'B' : '', [tx * 12, ty * 12]);
+        }
+
+        ctx.fillStyle = th.muted;
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(A.rRatio <= 1 ? 'Inside wire: r = ' + A.rRatio.toFixed(2) + 'R' : 'Outside wire: r = ' + A.rRatio.toFixed(2) + 'R', 12, 22);
+      }
+      drawAmpereGraph();
+    }
+
+    function drawAmpereGraph() {
+      const canvas = document.getElementById('canvas-ampere-graph');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+      const padL = 38, padR = 14, padT = 12, padB = 22;
+      const gw = w - padL - padR, gh = h - padT - padB;
+
+      ctx.strokeStyle = th.border; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gh); ctx.lineTo(padL + gw, padT + gh);
+      ctx.stroke();
+
+      if (A.mode === 'solenoid') {
+        // Boxcar profile from -2R to +2R
+        const bTop = padT + gh * 0.14, bBot = padT + gh - 2;
+        const x1 = padL + gw * 0.25, x2 = padL + gw * 0.75;
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = th.muted;
+        ctx.beginPath(); ctx.moveTo(x1, padT); ctx.lineTo(x1, padT + gh); ctx.moveTo(x2, padT); ctx.lineTo(x2, padT + gh); ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(padL, bBot); ctx.lineTo(x1, bBot); ctx.lineTo(x1, bTop); ctx.lineTo(x2, bTop); ctx.lineTo(x2, bBot); ctx.lineTo(padL + gw, bBot);
+        ctx.strokeStyle = th.c1; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'center'; ctx.fillText('Inside Solenoid (B = μ₀nI)', padL + gw * 0.5, h - 5);
+        ctx.textAlign = 'left'; ctx.fillText('Outside', padL + 2, h - 5);
+        ctx.textAlign = 'right'; ctx.fillText('Outside', w - padR, h - 5);
+      } else {
+        const rMax = 2.6;
+        const surfX = padL + (1 / rMax) * gw;
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = th.muted;
+        ctx.beginPath(); ctx.moveTo(surfX, padT); ctx.lineTo(surfX, padT + gh); ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const rr = (i / 100) * rMax;
+          const bNorm = rr <= 1 ? rr : 1 / rr;
+          const x = padL + (i / 100) * gw;
+          const y = padT + gh - bNorm * gh * 0.88;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = th.c1; ctx.lineWidth = 2.4; ctx.stroke();
+        // Marker
+        const curB = A.rRatio <= 1 ? A.rRatio : 1 / A.rRatio;
+        ctx.fillStyle = th.c5;
+        ctx.beginPath();
+        ctx.arc(padL + (A.rRatio / rMax) * gw, padT + gh - curB * gh * 0.88, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'left'; ctx.fillText('0', padL, h - 5);
+        ctx.textAlign = 'center'; ctx.fillText('R (surface)', surfX, h - 5);
+        ctx.textAlign = 'right'; ctx.fillText('2.6 R', w - padR, h - 5);
+      }
+      ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText('B', padL - 6, padT + 10);
+    }
+
+    document.querySelectorAll('.amode-btn').forEach(b => b.addEventListener('click', () => { A.mode = b.dataset.amode; updateAmpereUI(); drawAmpere(); }));
+    [['a-i','I'], ['a-n','n'], ['a-lpos','loopPos'], ['a-r','rRatio']].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', e => {
+        A[key] = parseFloat(e.target.value);
+        if (key === 'loopPos') A.loopPos = Math.round(A.loopPos);
+        updateAmpereUI(); drawAmpere();
+      });
+    });
+
+    // =========================================================
+    // MODULE 4: PARALLEL WIRES
+    // =========================================================
+    const P = { I1: 4.0, I2: 6.0, d1: 1, d2: 1, distCm: 10.0, showB: true, anim: 0 };
+
+    function updateParallelUI() {
+      const same = P.d1 === P.d2;
+      const badge = document.getElementById('p-badge');
+      badge.textContent = same ? 'Attracting (Like Currents)' : 'Repelling (Opposite Currents)';
+      badge.style.color = same ? 'var(--success)' : 'var(--error)';
+      document.getElementById('p-i1-val').textContent = P.I1.toFixed(1) + ' A';
+      document.getElementById('p-i2-val').textContent = P.I2.toFixed(1) + ' A';
+      document.getElementById('p-d-val').textContent = P.distCm.toFixed(1) + ' cm';
+      document.getElementById('p-d1').textContent = P.d1 > 0 ? '↑ Up' : '↓ Down';
+      document.getElementById('p-d2').textContent = P.d2 > 0 ? '↑ Up' : '↓ Down';
+      const dM = P.distCm * 0.01;
+      const fl = (MU0 * P.I1 * P.I2) / (2 * Math.PI * dM);
+      const b1 = (MU0 * P.I1) / (2 * Math.PI * dM);
+      document.getElementById('p-out-fl').textContent = (fl * 1e6).toFixed(1) + ' μN/m';
+      document.getElementById('p-out-b1').textContent = (b1 * 1e6).toFixed(1) + ' μT';
+    }
+
+    function drawParallel() {
+      const canvas = document.getElementById('canvas-parallel');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.5, cy = h * 0.5;
+      const sepPx = Math.min(w * 0.58, (P.distCm / 20) * (w * 0.62) + 46);
+      const x1 = cx - sepPx / 2, x2 = cx + sepPx / 2;
+      const topY = 40, botY = h - 42;
+      const same = P.d1 === P.d2;
+
+      const fNorm = Math.min(1, ((P.I1 * P.I2) / P.distCm) / 3.5);
+      const bend = (same ? 1 : -1) * fNorm * 22;
+
+      const drawWire = (xBase, dir, bendDir, label, Ival) => {
+        // Curved wire showing force tendency
+        ctx.beginPath();
+        ctx.moveTo(xBase, topY);
+        ctx.quadraticCurveTo(xBase + bendDir * 1.4, cy, xBase, botY);
+        ctx.strokeStyle = th.c2;
+        ctx.lineWidth = Math.max(5, 4 + Ival * 0.55);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Moving current charges inside wire
+        for (let k = 0; k < 6; k++) {
+          const raw = (k / 6 + (P.anim * dir * (0.14 + Ival * 0.025))) % 1;
+          const t = raw < 0 ? raw + 1 : raw;
+          const qx = (1 - t) * (1 - t) * xBase + 2 * (1 - t) * t * (xBase + bendDir * 1.4) + t * t * xBase;
+          const qy = (1 - t) * (1 - t) * topY + 2 * (1 - t) * t * cy + t * t * botY;
+          ctx.beginPath();
+          ctx.arc(qx, qy, 3, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff';
+          ctx.fill();
+        }
+        ctx.fillStyle = th.fg;
+        ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label + ' (' + Ival.toFixed(1) + ' A)', xBase, topY - 14);
+      };
+
+      drawWire(x1, P.d1, bend, 'Wire 1', P.I1);
+      drawWire(x2, P.d2, -bend, 'Wire 2', P.I2);
+
+      // Magnetic field symbols at each wire created by the other wire
+      if (P.showB) {
+        const drawBSym = (xx, yy, out, lbl) => {
+          ctx.beginPath(); ctx.arc(xx, yy, 11, 0, Math.PI * 2);
+          ctx.fillStyle = th.card; ctx.fill(); ctx.strokeStyle = th.c1; ctx.lineWidth = 1.8; ctx.stroke();
+          if (out) {
+            ctx.beginPath(); ctx.arc(xx, yy, 3, 0, Math.PI * 2); ctx.fillStyle = th.c1; ctx.fill();
+          } else {
+            ctx.strokeStyle = th.c1; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(xx - 4, yy - 4); ctx.lineTo(xx + 4, yy + 4); ctx.moveTo(xx + 4, yy - 4); ctx.lineTo(xx - 4, yy + 4); ctx.stroke();
+          }
+          ctx.fillStyle = th.c1; ctx.font = 'bold 12px ui-sans-serif, system-ui, sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText(lbl, xx, yy - 18);
+        };
+        // B1 at Wire 2: if I1 up (+y), at right side (+x) B1 is into page (-z)
+        drawBSym(x2, cy - 66, P.d1 < 0, 'B₁');
+        // B2 at Wire 1: if I2 up (+y), at left side (-x) B2 is out of page (+z)
+        drawBSym(x1, cy - 66, P.d2 > 0, 'B₂');
+      }
+
+      // Force arrows
+      const fLen = 28 + fNorm * 44;
+      const w1x = x1 + bend * 0.7, w2x = x2 - bend * 0.7;
+      drawArrow(ctx, w1x, cy, w1x + (same ? fLen : -fLen), cy, th.c4, 3.2, 10, 'F₁', [same ? 14 : -14, -14]);
+      drawArrow(ctx, w2x, cy, w2x + (same ? -fLen : fLen), cy, th.c4, 3.2, 10, 'F₂', [same ? -14 : 14, -14]);
+
+      // Distance bracket
+      const by = botY + 20;
+      ctx.strokeStyle = th.muted; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x1, by - 5); ctx.lineTo(x1, by + 5);
+      ctx.moveTo(x1, by); ctx.lineTo(x2, by);
+      ctx.moveTo(x2, by - 5); ctx.lineTo(x2, by + 5);
+      ctx.stroke();
+      ctx.fillStyle = th.muted; ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.fillText('d = ' + P.distCm.toFixed(1) + ' cm', cx, by + 16);
+    }
+
+    document.getElementById('p-d1').addEventListener('click', () => { P.d1 *= -1; updateParallelUI(); drawParallel(); });
+    document.getElementById('p-d2').addEventListener('click', () => { P.d2 *= -1; updateParallelUI(); drawParallel(); });
+    document.getElementById('p-showb').addEventListener('change', e => { P.showB = e.target.checked; drawParallel(); });
+    [['p-i1','I1'], ['p-i2','I2'], ['p-d','distCm']].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', e => { P[key] = parseFloat(e.target.value); updateParallelUI(); drawParallel(); });
+    });
+
+    // =========================================================
+    // MODULE 5: TORQUE ON CURRENT LOOP & GALVANOMETER
+    // =========================================================
+    const T = { mode: 'uniform', thetaDeg: 55, I: 2.0, N: 100, B: 0.20, sweep: false };
+    const COIL_A = 0.01; // 0.01 m^2
+    const SPRING_K = 0.008; // N·m / deg equivalent scaled for clear dial reading
+
+    function updateTorqueUI() {
+      styleToggleGroup(document.querySelectorAll('.tmode-btn'), b => b.dataset.tmode === T.mode);
+      document.getElementById('t-animate').textContent = T.sweep ? 'Stop Sweep' : 'Auto-Sweep θ';
+      document.getElementById('t-theta-val').textContent = Math.round(T.thetaDeg) + '°';
+      document.getElementById('t-i-val').textContent = T.I.toFixed(1) + ' A';
+      document.getElementById('t-n-val').textContent = T.N;
+      document.getElementById('t-b-val').textContent = T.B.toFixed(2) + ' T';
+      const mu = T.N * T.I * COIL_A;
+      const rad = T.thetaDeg * Math.PI / 180;
+      const tau = T.mode === 'uniform' ? mu * T.B * Math.sin(rad) : mu * T.B;
+      document.getElementById('t-out-mu').textContent = mu.toFixed(2) + ' A·m²';
+      document.getElementById('t-out-tau').textContent = tau.toFixed(3) + ' N·m';
+      document.getElementById('t-formula').textContent = T.mode === 'uniform' ? 'τ = N I A B sinθ = μ × B' : 'Radial B: τ = N I A B  (constant for all θ!)';
+      document.getElementById('t-galv-box').classList.toggle('hidden', T.mode !== 'radial');
+      if (T.mode === 'radial') {
+        const phi = Math.min(75, (mu * T.B) / SPRING_K);
+        document.getElementById('t-out-phi').textContent = phi.toFixed(1) + '° (linear with I!)';
+        document.getElementById('t-insight').innerHTML = 'Concave poles + soft-iron core create a <strong>radial field</strong> so the coil plane is <em>always</em> parallel to local B. Thus <span class="font-mono text-[var(--foreground)]">φ ∝ I</span> — giving a linear galvanometer scale!';
+      } else {
+        document.getElementById('t-insight').innerHTML = 'Torque peaks when the coil plane is <strong>parallel</strong> to B (<span class="font-mono text-[var(--foreground)]">θ = 90°</span>) and vanishes when perpendicular (<span class="font-mono text-[var(--foreground)]">θ = 0°, 180°</span>).';
+      }
+    }
+
+    function drawTorque() {
+      const canvas = document.getElementById('canvas-torque');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.5, cy = h * 0.54;
+      const halfL = Math.min(w, h) * 0.23;
+
+      // Magnet poles (N left, S right)
+      const poleW = Math.max(36, w * 0.11);
+      const poleH = Math.min(h * 0.56, 175);
+      if (T.mode === 'uniform') {
+        ctx.fillStyle = th.c4; ctx.globalAlpha = 0.85;
+        ctx.fillRect(16, cy - poleH / 2, poleW, poleH);
+        ctx.fillStyle = th.c1;
+        ctx.fillRect(w - 16 - poleW, cy - poleH / 2, poleW, poleH);
+        ctx.globalAlpha = 1;
+        // Uniform B lines
+        for (let i = -2; i <= 2; i++) {
+          const yy = cy + i * 32;
+          drawArrow(ctx, 16 + poleW + 8, yy, w - 16 - poleW - 8, yy, th.fieldSym, 1.4, 7);
+        }
+      } else {
+        // Concave pole faces
+        ctx.fillStyle = th.c4; ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(16, cy - poleH / 2); ctx.lineTo(16 + poleW + 24, cy - poleH / 2);
+        ctx.arc(cx, cy, halfL * 1.42, Math.PI + 0.65, Math.PI - 0.65, true);
+        ctx.lineTo(16, cy + poleH / 2); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = th.c1;
+        ctx.beginPath();
+        ctx.moveTo(w - 16, cy - poleH / 2); ctx.lineTo(w - 16 - poleW - 24, cy - poleH / 2);
+        ctx.arc(cx, cy, halfL * 1.42, -0.65, 0.65, false);
+        ctx.lineTo(w - 16, cy + poleH / 2); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Radial B lines pointing toward soft iron cylinder
+        for (let a = -0.5; a <= 0.51; a += 0.25) {
+          drawArrow(ctx, cx - Math.cos(a) * halfL * 1.38, cy - Math.sin(a) * halfL * 1.38,
+                    cx - Math.cos(a) * halfL * 0.66, cy - Math.sin(a) * halfL * 0.66, th.fieldSym, 1.4, 6);
+          drawArrow(ctx, cx + Math.cos(a) * halfL * 0.66, cy + Math.sin(a) * halfL * 0.66,
+                    cx + Math.cos(a) * halfL * 1.38, cy + Math.sin(a) * halfL * 1.38, th.fieldSym, 1.4, 6);
+        }
+        // Soft iron core
+        ctx.beginPath(); ctx.arc(cx, cy, halfL * 0.6, 0, Math.PI * 2);
+        ctx.fillStyle = th.subtleGrid; ctx.fill(); ctx.strokeStyle = th.border; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 18px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('N', 16 + poleW / 2, cy);
+      ctx.fillText('S', w - 16 - poleW / 2, cy);
+
+      // Coil top-down view: μ is at angle θ relative to +x (B). So coil plane is perpendicular to μ!
+      const thetaRad = (T.thetaDeg * Math.PI) / 180;
+      const mux = Math.cos(thetaRad), muy = -Math.sin(thetaRad); // screen y up
+      // Coil side vectors (perp to μ)
+      const px = -muy, py = mux;
+      const s1x = cx + px * halfL, s1y = cy + py * halfL;
+      const s2x = cx - px * halfL, s2y = cy - py * halfL;
+
+      // Coil bar
+      ctx.beginPath(); ctx.moveTo(s1x, s1y); ctx.lineTo(s2x, s2y);
+      ctx.strokeStyle = th.c2; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.stroke();
+
+      // Current symbols at ends (dot / cross)
+      const drawEnd = (xx, yy, out) => {
+        ctx.beginPath(); ctx.arc(xx, yy, 11, 0, Math.PI * 2);
+        ctx.fillStyle = th.c2; ctx.fill(); ctx.strokeStyle = th.card; ctx.lineWidth = 2; ctx.stroke();
+        if (out) { ctx.beginPath(); ctx.arc(xx, yy, 3, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
+        else { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xx - 4, yy - 4); ctx.lineTo(xx + 4, yy + 4); ctx.moveTo(xx + 4, yy - 4); ctx.lineTo(xx - 4, yy + 4); ctx.stroke(); }
+      };
+      drawEnd(s1x, s1y, true);
+      drawEnd(s2x, s2y, false);
+
+      // Magnetic dipole vector μ
+      drawArrow(ctx, cx, cy, cx + mux * 64, cy + muy * 64, th.c3, 2.8, 9, 'μ', [mux * 14, muy * 14]);
+
+      // Force vectors on each vertical side (always opposite!)
+      const fLen = 22 + (T.I / 5) * (T.B / 0.5) * 44;
+      if (T.mode === 'uniform') {
+        drawArrow(ctx, s1x, s1y, s1x, s1y - fLen, th.c4, 2.8, 9, 'F₁', [14, 0]);
+        drawArrow(ctx, s2x, s2y, s2x, s2y + fLen, th.c4, 2.8, 9, 'F₂', [14, 0]);
+      } else {
+        // Radial forces always perpendicular to coil plane!
+        drawArrow(ctx, s1x, s1y, s1x - mux * fLen, s1y - muy * fLen, th.c4, 2.8, 9, 'F₁', [-mux * 14, -muy * 14]);
+        drawArrow(ctx, s2x, s2y, s2x + mux * fLen, s2y + muy * fLen, th.c4, 2.8, 9, 'F₂', [mux * 14, muy * 14]);
+      }
+
+      // Galvanometer needle scale at top in radial mode
+      if (T.mode === 'radial') {
+        const scY = 44;
+        ctx.strokeStyle = th.border; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, halfL * 1.48, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke();
+        const phi = Math.min(75, (T.N * T.I * COIL_A * T.B) / SPRING_K);
+        const nAng = -Math.PI / 2 + (phi / 75) * (Math.PI * 0.22);
+        drawArrow(ctx, cx, cy, cx + Math.cos(nAng) * halfL * 1.45, cy + Math.sin(nAng) * halfL * 1.45, th.primary, 2.2, 8);
+        ctx.fillStyle = th.primary; ctx.font = 'bold 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('Deflection φ = ' + phi.toFixed(1) + '°', cx, scY - 22);
+      } else {
+        ctx.fillStyle = th.muted; ctx.font = 'bold 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('Top View  ·  θ = ' + Math.round(T.thetaDeg) + '° (between μ and B)', cx, 22);
+      }
+
+      drawTorqueGraph();
+    }
+
+    function drawTorqueGraph() {
+      const canvas = document.getElementById('canvas-torque-graph');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+      const padL = 38, padR = 14, padT = 12, padB = 22;
+      const gw = w - padL - padR, gh = h - padT - padB;
+      ctx.strokeStyle = th.border; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gh); ctx.lineTo(padL + gw, padT + gh); ctx.stroke();
+
+      // Uniform sinθ curve
+      ctx.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const deg = (i / 90) * 180;
+        const x = padL + (deg / 180) * gw;
+        const y = padT + gh - Math.sin((deg * Math.PI) / 180) * gh * 0.88;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = T.mode === 'uniform' ? th.c1 : th.border;
+      ctx.lineWidth = T.mode === 'uniform' ? 2.5 : 1.5;
+      ctx.stroke();
+
+      // Radial constant line
+      ctx.beginPath();
+      ctx.moveTo(padL, padT + gh - 0.88 * gh);
+      ctx.lineTo(padL + gw, padT + gh - 0.88 * gh);
+      ctx.strokeStyle = T.mode === 'radial' ? th.c2 : th.border;
+      ctx.lineWidth = T.mode === 'radial' ? 2.5 : 1.5;
+      ctx.stroke();
+
+      const mx = padL + (T.thetaDeg / 180) * gw;
+      const my = T.mode === 'uniform'
+        ? padT + gh - Math.sin((T.thetaDeg * Math.PI) / 180) * gh * 0.88
+        : padT + gh - 0.88 * gh;
+      ctx.fillStyle = th.c3;
+      ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, monospace';
+      ctx.textAlign = 'left'; ctx.fillText('0°', padL, h - 5);
+      ctx.textAlign = 'center'; ctx.fillText('90° (max τ)', padL + gw * 0.5, h - 5);
+      ctx.textAlign = 'right'; ctx.fillText('180°', w - padR, h - 5);
+      ctx.textAlign = 'right'; ctx.fillText('τ', padL - 6, padT + 10);
+    }
+
+    document.querySelectorAll('.tmode-btn').forEach(b => b.addEventListener('click', () => { T.mode = b.dataset.tmode; updateTorqueUI(); drawTorque(); }));
+    document.getElementById('t-animate').addEventListener('click', () => { T.sweep = !T.sweep; updateTorqueUI(); });
+    [['t-theta','thetaDeg'], ['t-i','I'], ['t-n','N'], ['t-b','B']].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', e => {
+        T[key] = parseFloat(e.target.value);
+        if (key === 'thetaDeg') T.sweep = false;
+        updateTorqueUI(); drawTorque();
+      });
+    });
+
+    // =========================================================
+    // MODULE 6: 3D RIGHT-HAND RULE & CONCEPT QUIZ
+    // =========================================================
+    const DIRS = [
+      { id: '+x', lbl: '+x (→)', vec: [1, 0, 0] },
+      { id: '-x', lbl: '−x (←)', vec: [-1, 0, 0] },
+      { id: '+y', lbl: '+y (↑)', vec: [0, 1, 0] },
+      { id: '-y', lbl: '−y (↓)', vec: [0, -1, 0] },
+      { id: '+z', lbl: '+z (·)', vec: [0, 0, 1] },
+      { id: '-z', lbl: '−z (×)', vec: [0, 0, -1] },
+    ];
+    const RHR = { vId: '+x', bId: '-z', qSign: 1 };
+
+    function cross(a, b) {
+      return [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+    }
+    function vecName(v) {
+      const m = DIRS.find(d => d.vec[0] === v[0] && d.vec[1] === v[1] && d.vec[2] === v[2]);
+      return m ? m.lbl : '0 (zero!)';
+    }
+
+    function buildRHRButtons() {
+      const vb = document.getElementById('r-v-btns');
+      const bb = document.getElementById('r-b-btns');
+      vb.innerHTML = ''; bb.innerHTML = '';
+      DIRS.forEach(d => {
+        const b1 = document.createElement('button');
+        b1.className = 'py-1.5 rounded-lg border text-xs font-mono font-semibold transition-colors';
+        b1.textContent = d.lbl;
+        b1.onclick = () => { RHR.vId = d.id; updateRHRUI(); drawRHR(); };
+        b1.dataset.id = d.id;
+        vb.appendChild(b1);
+
+        const b2 = document.createElement('button');
+        b2.className = 'py-1.5 rounded-lg border text-xs font-mono font-semibold transition-colors';
+        b2.textContent = d.lbl;
+        b2.onclick = () => { RHR.bId = d.id; updateRHRUI(); drawRHR(); };
+        b2.dataset.id = d.id;
+        bb.appendChild(b2);
+      });
+    }
+
+    function updateRHRUI() {
+      styleSmallToggle(document.getElementById('r-qpos'), RHR.qSign > 0);
+      styleSmallToggle(document.getElementById('r-qneg'), RHR.qSign < 0);
+      Array.from(document.getElementById('r-v-btns').children).forEach(b => styleSmallToggle(b, b.dataset.id === RHR.vId));
+      Array.from(document.getElementById('r-b-btns').children).forEach(b => styleSmallToggle(b, b.dataset.id === RHR.bId));
+      const v = DIRS.find(d => d.id === RHR.vId).vec;
+      const b = DIRS.find(d => d.id === RHR.bId).vec;
+      const raw = cross(v, b);
+      const f = raw.map(c => c * RHR.qSign);
+      const res = document.getElementById('r-result');
+      if (f[0] === 0 && f[1] === 0 && f[2] === 0) {
+        res.innerHTML = `F = ${RHR.qSign > 0 ? '+q' : '−q'}(v × B) = <strong style="color: var(--warning)">0 (Parallel / Anti-parallel!)</strong>`;
+      } else {
+        res.innerHTML = `v × B = <strong>${vecName(raw)}</strong> &nbsp;⇒&nbsp; F (${RHR.qSign > 0 ? '+q' : '−q'}) = <strong style="color: var(--chart-4)">${vecName(f)}</strong>`;
+      }
+    }
+
+    function drawRHR() {
+      const canvas = document.getElementById('canvas-rhr');
+      const { ctx, w, h } = fitCanvas(canvas);
+      const th = getTheme();
+      ctx.clearRect(0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.52;
+      const len = Math.min(w, h) * 0.34;
+      // Isometric-ish projection: x right, y up, z down-left
+      const proj = (vec) => [cx + (vec[0] - vec[2] * 0.48) * len, cy + (-vec[1] + vec[2] * 0.34) * len];
+
+      // Faint axes
+      [[[1,0,0],'+x'], [[-1,0,0],'−x'], [[0,1,0],'+y'], [[0,-1,0],'−y'], [[0,0,1],'+z'], [[0,0,-1],'−z']].forEach(([ax, lbl]) => {
+        const [px, py] = proj(ax.map(c => c * 0.92));
+        ctx.strokeStyle = th.subtleGrid; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+        ctx.fillStyle = th.muted; ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, cx + (px - cx) * 1.14, cy + (py - cy) * 1.14);
+      });
+
+      const v = DIRS.find(d => d.id === RHR.vId).vec;
+      const b = DIRS.find(d => d.id === RHR.bId).vec;
+      const f = cross(v, b).map(c => c * RHR.qSign);
+
+      const [vx, vy] = proj(v.map(c => c * 0.8));
+      const [bx, by] = proj(b.map(c => c * 0.8));
+      drawArrow(ctx, cx, cy, vx, vy, th.c1, 3.2, 10, 'v', [0, -14]);
+      drawArrow(ctx, cx, cy, bx, by, th.c2, 3.2, 10, 'B', [14, -6]);
+      if (f[0] !== 0 || f[1] !== 0 || f[2] !== 0) {
+        const [fx, fy] = proj(f.map(c => c * 0.9));
+        drawArrow(ctx, cx, cy, fx, fy, th.c4, 3.8, 12, 'F', [14, 10]);
+      }
+
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = RHR.qSign > 0 ? th.c4 : th.c1; ctx.fill();
+      ctx.strokeStyle = th.card; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    document.getElementById('r-qpos').addEventListener('click', () => { RHR.qSign = 1; updateRHRUI(); drawRHR(); });
+    document.getElementById('r-qneg').addEventListener('click', () => { RHR.qSign = -1; updateRHRUI(); drawRHR(); });
+
+    // Concept Check Quiz
+    const QUIZ = [
+      {
+        q: 'A proton enters a uniform magnetic field at 90° and doubles its speed. How does its cyclotron period T change?',
+        opts: ['Doubles (2T)', 'Halves (T/2)', 'Stays the exact same (T)'],
+        ans: 2,
+        exp: 'T = 2πm / (|q|B) does not depend on speed v! Radius doubles, so the particle covers twice the circumference in the same time.'
+      },
+      {
+        q: 'How much work does a static uniform magnetic field do on a moving charge?',
+        opts: ['Zero always', 'q v B d', '½ m v²'],
+        ans: 0,
+        exp: 'Magnetic force F = q(v × B) is always perpendicular to velocity v, so instantaneous power P = F · v = 0.'
+      },
+      {
+        q: 'Two long parallel wires carry currents in OPPOSITE directions. The force between them is:',
+        opts: ['Attractive', 'Repulsive', 'Zero'],
+        ans: 1,
+        exp: 'Like currents attract; opposite currents repel. Check with B₁ (× or ·) and F₂ = I₂ L × B₁ in Tab 4!'
+      },
+      {
+        q: 'Why does a moving-coil galvanometer use concave magnet poles and a soft-iron core?',
+        opts: ['To cancel Earth’s gravity', 'To make B radial so τ = NIAB (independent of θ)', 'To turn AC into DC'],
+        ans: 1,
+        exp: 'A radial field keeps the coil plane always parallel to B, making torque constant and deflection φ linearly proportional to current I.'
+      },
+      {
+        q: 'Inside a thick wire carrying uniform current, where is the magnetic field strongest?',
+        opts: ['At the exact center (r = 0)', 'At the outer surface (r = R)', 'At r = 2R outside'],
+        ans: 1,
+        exp: 'B grows linearly inside (∝ r) as more current is enclosed, peaks at r = R, and then falls off as 1/r outside.'
+      }
+    ];
+    let quizAnswers = {};
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+      let score = 0;
+      QUIZ.forEach((item, qi) => {
+        const picked = quizAnswers[qi];
+        if (picked === item.ans) score++;
+        const wrap = document.createElement('div');
+        wrap.className = 'space-y-2 pb-3 border-b border-[var(--border)] last:border-b-0 last:pb-0';
+        wrap.innerHTML = `<div class="text-xs font-semibold leading-snug">${qi + 1}. ${item.q}</div>`;
+        const optsDiv = document.createElement('div');
+        optsDiv.className = 'space-y-1.5';
+        item.opts.forEach((opt, oi) => {
+          const btn = document.createElement('button');
+          btn.className = 'w-full text-left px-3 py-1.5 rounded-lg border text-xs transition-colors';
+          btn.textContent = opt;
+          if (picked === undefined) {
+            btn.style.borderColor = 'var(--border)';
+            btn.style.background = 'var(--background)';
+          } else if (oi === item.ans) {
+            btn.style.borderColor = 'var(--success)';
+            btn.style.background = 'rgba(16, 185, 129, 0.14)';
+            btn.style.fontWeight = '600';
+          } else if (oi === picked) {
+            btn.style.borderColor = 'var(--error)';
+            btn.style.background = 'rgba(239, 68, 68, 0.14)';
+          } else {
+            btn.style.borderColor = 'var(--border)';
+            btn.style.opacity = '0.6';
+          }
+          btn.onclick = () => { if (quizAnswers[qi] === undefined) { quizAnswers[qi] = oi; renderQuiz(); } };
+          optsDiv.appendChild(btn);
+        });
+        wrap.appendChild(optsDiv);
+        if (picked !== undefined) {
+          const exp = document.createElement('div');
+          exp.className = 'text-xs text-[var(--muted-foreground)] bg-[var(--background)] rounded-lg px-2.5 py-1.5 border border-[var(--border)]';
+          exp.innerHTML = `<strong style="color: ${picked === item.ans ? 'var(--success)' : 'var(--error)'}">${picked === item.ans ? 'Correct!' : 'Not quite:'}</strong> ${item.exp}`;
+          wrap.appendChild(exp);
+        }
+        container.appendChild(wrap);
+      });
+      document.getElementById('q-score').textContent = `${score} / ${QUIZ.length}`;
+    }
+    document.getElementById('quiz-reset').addEventListener('click', () => { quizAnswers = {}; renderQuiz(); });
+
+    // =========================================================
+    // GLOBAL LOOP, THEME SYNC & RESIZE
+    // =========================================================
+    function drawAllCurrent() {
+      if (activeTab === 'lorentz') drawLorentz();
+      else if (activeTab === 'biotsavart') drawBS();
+      else if (activeTab === 'ampere') drawAmpere();
+      else if (activeTab === 'parallel') drawParallel();
+      else if (activeTab === 'torque') drawTorque();
+      else if (activeTab === 'rhr') drawRHR();
+    }
+
+    let lastTs = performance.now();
+    function tick(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (activeTab === 'lorentz') {
+        stepLorentz(dt);
+        drawLorentz();
+      } else if (activeTab === 'biotsavart') {
+        BS.anim += dt;
+        drawBS();
+      } else if (activeTab === 'ampere') {
+        A.anim += dt;
+        drawAmpere();
+      } else if (activeTab === 'parallel') {
+        P.anim += dt;
+        drawParallel();
+      } else if (activeTab === 'torque' && T.sweep) {
+        T.thetaDeg = (T.thetaDeg + dt * 42) % 180;
+        document.getElementById('t-theta').value = Math.round(T.thetaDeg);
+        updateTorqueUI();
+        drawTorque();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Initialize everything
+    buildRHRButtons();
+    renderQuiz();
+    resetLorentz();
+    updateBSUI();
+    updateAmpereUI();
+    updateParallelUI();
+    updateTorqueUI();
+    updateRHRUI();
+    setTab('lorentz');
+
+    window.addEventListener('themechange', drawAllCurrent);
+    window.addEventListener('resize', drawAllCurrent);
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
+
